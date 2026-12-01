@@ -5,7 +5,7 @@
   right: 0;
   height: calc(56px + var(--safe-bottom));
   padding-bottom: var(--safe-bottom);
-  background: #fff;
+  background: var(--gray-50);
   border-top: 1px solid var(--gray-200);
   display: flex;
   z-index: 100;

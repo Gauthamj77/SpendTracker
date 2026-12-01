@@ -1,4 +1,4 @@
-.screen { display: flex; flex-direction: column; height: 100dvh; padding: 16px; }
+.screen { display: flex; flex-direction: column; height: calc(100dvh - 56px - var(--safe-bottom)); padding: 16px; }
 .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .toggle { display: flex; background: var(--gray-100); border-radius: 8px; padding: 3px; gap: 3px; }
 .activeToggle, .inactiveToggle { padding: 6px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; }
