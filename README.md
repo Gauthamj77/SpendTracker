@@ -44,6 +44,11 @@ A shared spend tracking Progressive Web App (PWA) for two people. Built with Rea
 - Installable as a PWA on iPhone (Safari) and Android (Chrome/Brave)
 - Completely free - no server, no subscription
 
+### Staying signed in
+- Sign in once. The access token is kept on the device, so reopening the app goes straight in
+- When the token runs out (Google issues them for one hour), the app renews it silently with a quick redirect to Google and back, as long as you are still signed in to Google in that browser
+- You only see the sign-in screen again after signing out, or if Google asks you to choose an account or give consent again
+
 ---
 
 ## Tech Stack
@@ -54,7 +59,7 @@ A shared spend tracking Progressive Web App (PWA) for two people. Built with Rea
 | PWA | vite-plugin-pwa |
 | Charts | Recharts |
 | Routing | React Router v7 |
-| Auth | Google Identity Services (OAuth 2.0) |
+| Auth | Google OAuth 2.0 (redirect flow, token saved on the device) |
 | Database | Google Sheets API v4 |
 | Hosting | GitHub Pages |
 | Deploy | GitHub Actions |
@@ -109,7 +114,7 @@ npm run dev
 
 The app runs at `http://localhost:5173/SpendTracker/`.
 
-> **Note:** For Google Sign-In to work locally, add `http://localhost:5173` as an authorized JavaScript origin in your Google Cloud OAuth Client ID settings.
+> **Note:** For Google Sign-In to work locally, add `http://localhost:5173/SpendTracker/` as an authorized redirect URI in your Google Cloud OAuth Client ID settings.
 
 ### Other commands
 
@@ -143,6 +148,7 @@ Add it at: **Repo Settings - Secrets and variables - Actions - New repository se
 4. Go to **APIs and Services - Credentials - Create OAuth Client ID**
    - Type: **Web Application**
    - Authorized JavaScript origins: `https://gauthamj77.github.io`
+   - Authorized redirect URIs: `https://gauthamj77.github.io/SpendTracker/` (exactly, with the trailing slash). For local development also add `http://localhost:5173/SpendTracker/`
 5. Copy the **Client ID** and add it as the GitHub secret above
 6. Go to **OAuth consent screen - Test users** and add both users' Gmail addresses
 
@@ -207,7 +213,7 @@ src/
     useSheets.js            Sheets CRUD + localStorage writes for gap timer
     useConfig.js            Config context hook
   lib/
-    auth.js                 Google Identity Services token management
+    auth.js                 Google sign-in redirect, saved token, silent renewal
     sheetsClient.js         Google Sheets API v4 calls
     utils.js                Date/amount formatting, filtering helpers
   components/

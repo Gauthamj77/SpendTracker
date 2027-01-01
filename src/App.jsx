@@ -17,7 +17,7 @@ function AppRoutes() {
 
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100dvh' }}>
-      Loading...
+      Signing you in...
     </div>
   )
   if (!accessToken) return <AuthScreen />

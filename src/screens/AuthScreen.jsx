@@ -3,17 +3,19 @@ import { useAuth } from '../hooks/useAuth.js'
 import styles from './AuthScreen.module.css'
 
 export default function AuthScreen() {
-  const { signIn } = useAuth()
+  const { signIn, error } = useAuth()
   const [signInError, setSignInError] = useState('')
 
   const handleSignIn = () => {
     try {
-      signIn()
       setSignInError('')
+      signIn()
     } catch (e) {
       setSignInError(e.message)
     }
   }
+
+  const message = signInError || error
 
   return (
     <div className={styles.screen}>
@@ -23,7 +25,7 @@ export default function AuthScreen() {
         <button className={styles.signInBtn} onClick={handleSignIn}>
           Sign in with Google
         </button>
-        {signInError && <p style={{ color: 'red', marginTop: 12, fontSize: '0.85rem' }}>{signInError}</p>}
+        {message && <p style={{ color: 'red', marginTop: 12, fontSize: '0.85rem' }}>{message}</p>}
       </div>
     </div>
   )
