@@ -1,9 +1,17 @@
-import { getAccessToken } from './auth.js'
+import { getAccessToken, reportAuthExpired } from './auth.js'
 
 const BASE = 'https://sheets.googleapis.com/v4/spreadsheets'
 
 function headers() {
   return { Authorization: `Bearer ${getAccessToken()}`, 'Content-Type': 'application/json' }
+}
+
+// Every Sheets call goes through here, so an expired or revoked token
+// triggers a silent renewal instead of leaving the app stuck.
+async function sheetsFetch(url, options = {}) {
+  const res = await fetch(url, { ...options, headers: headers() })
+  if (res.status === 401) reportAuthExpired()
+  return res
 }
 
 const SPEND_COLS = ['ID','Timestamp','AddedBy','Amount','Type','Category','PaymentMethod','Notes','EditedAt']
@@ -19,16 +27,16 @@ function entryToRow(entry) {
 }
 
 export async function appendSpend(sheetId, entry) {
-  const res = await fetch(
+  const res = await sheetsFetch(
     `${BASE}/${sheetId}/values/${encodeURIComponent('Spends!A:I')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
-    { method: 'POST', headers: headers(), body: JSON.stringify({ values: [entryToRow(entry)] }) }
+    { method: 'POST', body: JSON.stringify({ values: [entryToRow(entry)] }) }
   )
   if (!res.ok) throw new Error(`Sheets append failed: ${res.status}`)
   return res.json()
 }
 
 export async function readAllSpends(sheetId) {
-  const res = await fetch(`${BASE}/${sheetId}/values/${encodeURIComponent('Spends!A2:I')}`, { headers: headers() })
+  const res = await sheetsFetch(`${BASE}/${sheetId}/values/${encodeURIComponent('Spends!A2:I')}`)
   if (!res.ok) throw new Error(`Sheets read failed: ${res.status}`)
   const data = await res.json()
   return (data.values || []).map(rowToEntry)
@@ -36,9 +44,9 @@ export async function readAllSpends(sheetId) {
 
 export async function updateSpend(sheetId, rowIndex, entry) {
   const sheetRow = rowIndex + 2
-  const res = await fetch(
+  const res = await sheetsFetch(
     `${BASE}/${sheetId}/values/${encodeURIComponent('Spends!A' + sheetRow + ':I' + sheetRow)}?valueInputOption=RAW`,
-    { method: 'PUT', headers: headers(), body: JSON.stringify({ values: [entryToRow(entry)] }) }
+    { method: 'PUT', body: JSON.stringify({ values: [entryToRow(entry)] }) }
   )
   if (!res.ok) throw new Error(`Sheets update failed: ${res.status}`)
   return res.json()
@@ -46,11 +54,10 @@ export async function updateSpend(sheetId, rowIndex, entry) {
 
 export async function deleteSpend(sheetId, sheetNumericId, rowIndex) {
   const sheetRow = rowIndex + 1
-  const res = await fetch(
+  const res = await sheetsFetch(
     `${BASE}/${sheetId}:batchUpdate`,
     {
       method: 'POST',
-      headers: headers(),
       body: JSON.stringify({
         requests: [{
           deleteDimension: {
@@ -65,7 +72,7 @@ export async function deleteSpend(sheetId, sheetNumericId, rowIndex) {
 }
 
 export async function readConfig(sheetId) {
-  const res = await fetch(`${BASE}/${sheetId}/values/${encodeURIComponent('Config!A1:Z4')}`, { headers: headers() })
+  const res = await sheetsFetch(`${BASE}/${sheetId}/values/${encodeURIComponent('Config!A1:Z4')}`)
   if (!res.ok) throw new Error(`Config read failed: ${res.status}`)
   const data = await res.json()
   const rows = data.values || []
@@ -82,16 +89,16 @@ export async function readConfig(sheetId) {
 export async function writeConfig(sheetId, categories, paymentMethods, gauthamBudgets = {}, mariaBudgets = {}) {
   const gauthamRow = categories.map(c => gauthamBudgets[c] ?? '')
   const mariaRow = categories.map(c => mariaBudgets[c] ?? '')
-  const res = await fetch(
+  const res = await sheetsFetch(
     `${BASE}/${sheetId}/values/${encodeURIComponent('Config!A1:Z4')}?valueInputOption=RAW`,
-    { method: 'PUT', headers: headers(), body: JSON.stringify({ values: [categories, paymentMethods, gauthamRow, mariaRow] }) }
+    { method: 'PUT', body: JSON.stringify({ values: [categories, paymentMethods, gauthamRow, mariaRow] }) }
   )
   if (!res.ok) throw new Error(`Config write failed: ${res.status}`)
   return res.json()
 }
 
 export async function getSpendSheetNumericId(sheetId) {
-  const res = await fetch(`${BASE}/${sheetId}?fields=sheets.properties`, { headers: headers() })
+  const res = await sheetsFetch(`${BASE}/${sheetId}?fields=sheets.properties`)
   if (!res.ok) throw new Error(`Sheet metadata failed: ${res.status}`)
   const data = await res.json()
   const sheet = data.sheets.find(s => s.properties.title === 'Spends')
